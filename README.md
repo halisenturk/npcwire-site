@@ -5,7 +5,7 @@ guides say, settles contradictions between them, and publishes the result as sho
 I built and run it alone, from the first line to the daily routine. The domain was bought and the site went live on the same day,
 18 November 2026.
 
-- **254 indexable pages** in three languages, fully static, served by a Cloudflare Worker
+- **More than 250 indexable pages** in three languages, fully static, served by a Cloudflare Worker
 - **Four interactive tools:** ending planner, mission checklist, 100% tracker, cheat code finder
 - **Code database:** 55 safe, door and garage codes, each with the number of published lists that agree on it (six lists compared)
 - **Fact-check page:** 32 contradictions between guides, each with a verdict
