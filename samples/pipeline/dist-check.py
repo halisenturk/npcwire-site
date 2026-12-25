@@ -35,6 +35,11 @@ for ti,ps in T.items():
 for p,h in H.items():
     for l,u in h.items():
         if l!='x-default' and (u or '/') in H and p.rstrip('/') not in [x.rstrip('/') for x in H[u or '/'].values()]: err.append((p,'hreflang no return',u))
+# Every address we ever announced must still answer: page, redirect or 410. A page that silently disappears would be a 404.
+if os.path.isfile('pipeline/state/indexnow.json'):
+    moved=set(re.findall(r'"(/[^"]+)": "/',open('worker/index.js').read())); tag=re.compile(r'^/(?:(?:es|de|pt-br|tr)/)?tags(?:/|$)')
+    lost=[p for u in json.load(open('pipeline/state/indexnow.json')) for p in [u.replace('https://npcwire.com','') or '/'] if not (p in gone or p in red or p in moved or tag.match(p) or ok(p))]
+    for p in lost: err.append((p,'VANISHED','add it to worker/gone.json (410), public/_redirects or MOVED in worker/index.js'))
 for e in sorted(err,key=lambda e:e[1]): print(e)
 print(len(H),'indexable pages,',len(err),'issues')
 # Gate for `npm run deploy`: length warnings pass, real faults stop the deploy (stderr so the phone review shows why).

@@ -4,6 +4,11 @@ import goneList from "./gone.json";
 
 // Pages removed for good (old noindexed stories, tag lists): 410 Gone so search engines drop them fast.
 const GONE = new Set(goneList);
+// Removed pages whose topic has a better page now: 301 to it, so old links still lead somewhere useful.
+const MOVED = {
+  "/news/old-puzzle-guide": "/tools/puzzle-solver",
+  "/news": "/guides", "/es/news": "/es/guides", "/de/news": "/de/guides",   // people shorten article addresses
+};
 const TAG_PAGE = /^\/(?:(?:es|de|pt-br|tr)\/)?tags(?:\/|$)/;
 
 export default {
@@ -25,6 +30,7 @@ export default {
       const page = await env.ASSETS.fetch(new Request("https://npcwire.com/404", request));
       return new Response(page.body, { status: 410, headers: { "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex" } });
     }
+    if (MOVED[url.pathname]) { url.pathname = MOVED[url.pathname]; move = true; }
     if (move) {
       url.protocol = "https:"; url.hostname = "npcwire.com"; url.port = "";
       return Response.redirect(url.toString(), 301);

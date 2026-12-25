@@ -6,10 +6,11 @@ I built and run it alone, from the first line to the daily routine. The domain w
 18 November 2026.
 
 - **More than 250 indexable pages** in three languages, fully static, served by a Cloudflare Worker
-- **Four interactive tools:** ending planner, mission checklist, 100% tracker, cheat code finder
+- **Seven interactive tools:** ending planner, mission checklist, 100% tracker, collectibles checklist by area, cheat code finder,
+  price calculator for selling stolen goods, and a solver for one of the game's puzzles
 - **Code database:** 55 safe, door and garage codes, each with the number of published lists that agree on it (six lists compared)
-- **Fact-check page:** 32 contradictions between guides, each with a verdict
-- **Open data:** codes, cheats, missions, weapons and fact checks as CSV and JSON
+- **Fact-check page:** 45 contradictions between guides, each with a verdict
+- **Open data:** codes, cheats, missions, weapons, prices and fact checks as CSV and JSON
 
 > **Built with Claude Code.** I designed and run the site with an AI coding assistant: it writes and refactors code under my
 > direction; I review, decide and own what ships. On the content side, guides are written from the compared sources, AI tools help
@@ -115,17 +116,20 @@ flowchart LR
 
 - **Content:** a Markdown file per guide and language, with front matter checked by Zod. Translations share one slug, which gives the hreflang pairs.
 - **Build:** related guides are computed, then Astro renders everything, including the data downloads and one 1200×630 share image per guide and language.
-- **Release:** one command. Wrangler uploads the site, then IndexNow is told only about new or changed URLs.
+- **Release:** one command, and only one at a time: a second deploy waits for the first. Wrangler uploads the site, then IndexNow is told
+  only about new or changed URLs. → [`ship.sh`](samples/pipeline/ship.sh)
 
 ## 3. Quality checks
 
 | Check | When | How |
 |---|---|---|
 | Links, JSON-LD, titles, one `h1`, hreflang pairs | before every deploy, on the **built HTML** | [`dist-check.py`](samples/pipeline/dist-check.py), one error stops the deploy |
+| Has a page disappeared by accident? | before every deploy | every address ever announced must still give a page, a redirect or a 410 |
 | Does each cited source cover the topic? | while a page is being worked on | [`source-relevance.py`](samples/quality/source-relevance.py) |
 | Too close to a source? | while a page is being worked on | longest identical run of words, and numbers that appear in no source |
 | Two of our guides on the same topic? | from time to time | TF-IDF similarity between all pairs |
 | Spanish and German spelling | after a text change | the hunspell dictionaries that ship with Firefox |
+| Every page at phone and desktop width | after a change of layout | headless Chrome, two widths per page |
 | Changed pages answer correctly | after the deploy | requests to the live addresses |
 
 ## 4. Measuring
@@ -155,6 +159,11 @@ flowchart LR
 - **Two automations, one file.** A manual correction kept disappearing: the approval service rewrote the article just after it.
   → A fixed order: nobody touches the text until preparation is finished. *Two writers on one file need a traffic rule.*
 
+- **A retry without an end.** When a deploy failed, the approval page tried again every minute, forever, and said nothing.
+  → Longer and longer pauses, then it stops, shows the reason and a "try now" button. *Every retry needs a last one.*
+- **Two deploys at the same time** would have mixed two builds into one site. Found by reading the code, before it happened.
+  → A lock around the whole release. *If two things can start it, two things will.*
+
 ## Code samples
 
 | File | What it shows | Tested here |
@@ -165,9 +174,10 @@ flowchart LR
 | [`samples/quality/source-relevance.py`](samples/quality/source-relevance.py) | Distinctive words of an article against its cited pages | yes |
 | [`samples/seo/gsc.mjs`](samples/seo/gsc.mjs) | Search Console reports with a self-signed token, no dependency | yes, on the real site |
 | [`samples/pipeline/dist-check.py`](samples/pipeline/dist-check.py) | The deploy gate on the built HTML | the original runs before every deploy |
+| [`samples/pipeline/ship.sh`](samples/pipeline/ship.sh) | The release in 20 lines: lock, build, gate, deploy, announce; stops at the first failure | runs for every deploy, shown as is |
 | [`samples/pipeline/related.mjs`](samples/pipeline/related.mjs) | Related guides: TF-IDF, cosine, small boosts | yes |
 | [`samples/src/split-html.ts`](samples/src/split-html.ts) | Split HTML after the n-th **top-level** paragraph | yes |
-| [`samples/worker/index.js`](samples/worker/index.js) | The Worker: one canonical URL, 410 Gone, `noindex` on preview hosts (`gone.json` holds invented paths) | syntax only |
+| [`samples/worker/index.js`](samples/worker/index.js) | The Worker: one canonical URL, 410 Gone, `noindex` on preview hosts (`gone.json` holds invented paths) | six addresses, with a fake asset server |
 
 The newsroom, quality and search samples are rewritten for readability from the production scripts.
 

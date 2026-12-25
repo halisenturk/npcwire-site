@@ -25,6 +25,7 @@ async function auth() {
   const res = await fetch(KEY.token_uri, {
     method: "POST",
     body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: `${unsigned}.${signature}` }),
+    signal: AbortSignal.timeout(60_000),   // without a limit, one lost answer blocks the morning report forever
   });
   const json = await res.json();
   if (!json.access_token) throw new Error(`sign-in failed: ${json.error_description ?? json.error}`);
@@ -36,6 +37,7 @@ async function call(method, path, body) {
   const res = await fetch(API + path, {
     method, body: body && JSON.stringify(body),
     headers: { Authorization: `Bearer ${await auth()}`, "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(60_000),
   });
   if (!res.ok) throw new Error(`${res.status} ${path}: ${(await res.text()).slice(0, 300)}`);
   return res.json();
